@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#12382d">
+<title>Tast a cegues</title>
+<style>
+  :root { color-scheme: light; --verd: #12382d; --verd2: #1d5445; --ambre: #f2b134; --fons: #e9efec; --text: #14231e; --suau: #52645d; --vora: #b9c8c1; --error: #a3261b; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--fons); color: var(--text); font: 17px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { background: var(--verd); color: #fff; padding: 18px 16px; padding-top: calc(18px + env(safe-area-inset-top)); }
+  header > div, main { max-width: 520px; margin: 0 auto; }
+  header p { margin: 2px 0 0; color: #c6d8d0; font-size: 15px; }
+  h1 { font-size: 24px; margin: 0; line-height: 1.2; }
+  h2 { font-size: 22px; margin: 0 0 6px; line-height: 1.25; }
+  main { padding: 22px 16px calc(40px + env(safe-area-inset-bottom)); }
+  .suau { color: var(--suau); margin: 0 0 18px; }
+  .avis { background: var(--ambre); color: #2c1f00; padding: 10px 16px; text-align: center; font-size: 15px; }
+  ul { padding-left: 20px; margin: 0 0 22px; } li { margin: 6px 0; }
+
+  fieldset { border: 0; padding: 0; margin: 0 0 26px; min-width: 0; }
+  legend, .camp > label { display: block; font-weight: 650; padding: 0; margin: 0 0 8px; }
+  .camp { margin-bottom: 26px; }
+  .opc { font-weight: 400; color: var(--suau); }
+  input[type=text], textarea { width: 100%; font: inherit; color: inherit; background: #fff; border: 1.5px solid var(--vora); border-radius: 10px; padding: 12px; }
+  textarea { min-height: 84px; resize: vertical; }
+
+  .opcions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .opcions.iguals { display: grid; grid-template-columns: repeat(3, 1fr); }
+  .opcions.dues { display: grid; grid-template-columns: 1fr 1fr; }
+  .nota { display: grid; grid-template-columns: repeat(9, 1fr); gap: 4px; }
+  .op { position: relative; }
+  .op input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .op span { display: flex; align-items: center; justify-content: center; min-height: 48px; padding: 6px 12px; background: #fff; border: 1.5px solid var(--vora); border-radius: 10px; text-align: center; line-height: 1.2; }
+  .nota .op span { padding: 0; min-height: 54px; font-size: 20px; font-weight: 600; border-radius: 8px; }
+  .op input:checked + span { background: var(--verd); border-color: var(--verd); color: #fff; }
+  .op input:focus-visible + span, button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid var(--ambre); outline-offset: 2px; }
+  .extrems { display: flex; justify-content: space-between; color: var(--suau); font-size: 14px; margin-top: 6px; }
+
+  button { font: inherit; cursor: pointer; }
+  .principal { width: 100%; min-height: 54px; border: 0; border-radius: 12px; background: var(--ambre); color: #2c1f00; font-weight: 700; font-size: 18px; }
+  .principal:disabled { opacity: .55; cursor: default; }
+  .enrere { background: none; border: 0; color: var(--verd2); padding: 10px 0; margin: -10px 0 8px; font-weight: 600; }
+  .error { color: var(--error); font-weight: 600; margin: 0 0 12px; }
+  .error:empty { display: none; }
+
+  /* Posagots */
+  .posagots { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin: 4px 0 26px; }
+  .posagot { width: 128px; height: 128px; border-radius: 50%; border: 0; background: #fff; color: var(--text); box-shadow: inset 0 0 0 6px #fff, inset 0 0 0 8px var(--verd2); display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; }
+  .posagot b { font-size: 34px; font-variant-numeric: tabular-nums; }
+  .posagot small { font-size: 14px; color: var(--suau); margin-top: 3px; }
+  .posagot.fet { background: var(--verd2); color: #fff; box-shadow: none; }
+  .posagot.fet small { color: #d5e5de; }
+  .posagot:disabled { cursor: default; }
+  .bloc { background: #fff; border-radius: 14px; padding: 18px 16px; }
+  .bloc p { margin: 0; } .bloc p + button { margin-top: 14px; }
+
+  .triar { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 8px; }
+  .triar button { min-height: 54px; border-radius: 10px; border: 1.5px solid var(--vora); background: #fff; color: var(--text); font-weight: 650; font-size: 19px; font-variant-numeric: tabular-nums; }
+  .triar button[aria-pressed=true] { background: var(--verd); border-color: var(--verd); color: #fff; }
+  .triar i { font-style: normal; font-size: 14px; color: var(--ambre); margin-right: 5px; }
+</style>
+</head>
+<body>
+<div class="avis" id="demo" hidden>Mode de prova: falta SCRIPT_URL i no es desa res.</div>
+<header><div><h1>Tast a cegues</h1><p id="qui" hidden></p></div></header>
+<main>
+  <p class="error" id="error" role="alert"></p>
+  <p id="carregant">Carregant…</p>
+
+  <section id="v-inici" hidden>
+    <h2>Abans de començar</h2>
+    <ul>
+      <li>Puntua en silenci. Res de comentaris ni cares fins al final.</li>
+      <li>Omple la fitxa del codi que porta el teu got. No tothom té el mateix alhora.</li>
+      <li>Entre cervesa i cervesa, aigua i pa.</li>
+      <li>No hi ha respostes bones ni dolentes: digues què t’ha semblat de veritat.</li>
+    </ul>
+    <form id="f-inici" novalidate>
+      <div class="camp"><label for="nom">Com et dius?</label><input type="text" id="nom" maxlength="40" autocomplete="given-name"></div>
+      <button class="principal">Comença el tast</button>
+    </form>
+  </section>
+
+  <section id="v-tast" hidden>
+    <h2 id="tast-titol"></h2>
+    <p class="suau" id="tast-text"></p>
+    <div class="posagots" id="posagots"></div>
+    <div class="bloc" id="bloc-final"><p id="final-text"></p><button class="principal" id="obre-final" type="button">Respon les preguntes finals</button></div>
+  </section>
+
+  <section id="v-fitxa" hidden>
+    <button class="enrere" type="button" id="torna-1">← Tots els codis</button>
+    <h2>Cervesa <span id="fitxa-codi"></span></h2>
+    <p class="suau">Mira-la, olora-la i fes-ne dos glops abans de respondre.</p>
+    <form id="f-fitxa" novalidate>
+      <fieldset><legend>Quant t’ha agradat?</legend><div class="nota" id="nota"></div><div class="extrems"><span>1 = gens</span><span>9 = moltíssim</span></div></fieldset>
+      <div class="camp"><label for="paraules">Descriu-la amb tres paraules</label><input type="text" id="paraules" name="paraules" maxlength="120" placeholder="Separades per comes"></div>
+      <fieldset><legend>Amargor</legend><div class="opcions iguals" data-grup="amargor" data-op="Poc|Al punt|Massa"></div></fieldset>
+      <fieldset><legend>Cos</legend><div class="opcions iguals" data-grup="cos" data-op="Poc|Al punt|Massa"></div><div class="extrems"><span>Aigualida</span><span>Pesada</span></div></fieldset>
+      <fieldset><legend>Hi notes algun gust estrany? <span class="opc">(si n’hi ha)</span></legend><div class="opcions" data-grup="estranys" data-multi="1" data-op="Verdura cuita|Mantega|Poma verda|Cartró|Agre|Aspre|Metàl·lic|Cremat"></div></fieldset>
+      <fieldset><legend>En demanaries una altra?</legend><div class="opcions dues" data-grup="repetiria" data-op="Sí|No"></div></fieldset>
+      <div class="camp"><label for="comentari">Comentari <span class="opc">(si vols)</span></label><textarea id="comentari" name="comentari" maxlength="500"></textarea></div>
+      <p class="error" id="error-fitxa" role="alert"></p>
+      <button class="principal" id="desa">Desa la fitxa</button>
+    </form>
+  </section>
+
+  <section id="v-final" hidden>
+    <button class="enrere" type="button" id="torna-2">← Enrere</button>
+    <h2>Preguntes finals</h2>
+    <p class="suau">Contesta sense mirar les respostes dels altres.</p>
+    <form id="f-final" novalidate>
+      <div id="preguntes"></div>
+      <p class="error" id="error-final" role="alert"></p>
+      <button class="principal" id="envia">Envia les respostes</button>
+    </form>
+  </section>
+
+  <section id="v-gracies" hidden>
+    <h2>Ja està!</h2>
+    <p>Les teves respostes s’han desat. Espera que tothom acabi i destaparem les ampolles.</p>
+  </section>
+</main>
+
+<script>
+  // Enganxa aquí la URL de l'Apps Script (acaba en /exec)
+  const SCRIPT_URL = 'ENGANXA_AQUI_LA_URL';
+
+  const configurat = SCRIPT_URL.startsWith('http');
+  const $ = (s) => document.querySelector(s);
+  const vistes = ['inici', 'tast', 'fitxa', 'final', 'gracies'];
+  let estat = null;   // el que diu el servidor: sessio, fase, codis, preguntes
+  let jo = null;      // el que recorda aquest mòbil
+  let vista = '';
+  let codiObert = '';
+
+  /* ---- Memòria del mòbil: si es tanca la pàgina, no es perd res ---- */
+  const clau = () => 'tast-' + estat.sessio;
+  const nouId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
+  function recupera() {
+    try { jo = JSON.parse(localStorage.getItem(clau())); } catch (e) { /* sense memòria */ }
+    jo = Object.assign({ id: nouId(), nom: '', fitxes: {}, esborranys: {}, final: {}, finalEnviat: false }, jo);
+  }
+  function recorda() { try { localStorage.setItem(clau(), JSON.stringify(jo)); } catch (e) { /* sense memòria */ } }
+
+  /* ---- Servidor ---- */
+  async function llegeix(resposta) {
+    const t = await resposta.text();
+    let r;
+    try { r = JSON.parse(t); } catch (e) { throw new Error('El servidor no respon bé. Revisa que l’accés a l’script sigui per a qualsevol persona.'); }
+    if (!r.ok) throw new Error(r.error || 'Alguna cosa ha fallat.');
+    return r;
+  }
+  async function demanaEstat() {
+    if (!configurat) return { sessio: 'demo', fase: 'Final', codis: ['417', '852', '296', '638', '175'], preguntes: [{ id: 'preferida', text: 'De totes, quina t’ha agradat més?', tria: 1 }] };
+    return llegeix(await fetch(SCRIPT_URL + '?t=' + Date.now()));
+  }
+  async function envia(dades) {
+    if (!configurat) return;
+    // URLSearchParams fa una petició simple, sense preflight CORS, que Apps Script no admet
+    const cos = new URLSearchParams(Object.assign({ sessio: estat.sessio, id: jo.id, nom: jo.nom }, dades));
+    await llegeix(await fetch(SCRIPT_URL, { method: 'POST', body: cos }));
+  }
+  const missatge = (e) => e instanceof TypeError ? 'No hi ha connexió. No has perdut res: torna-ho a provar.' : e.message;
+
+  /* ---- Pantalles ---- */
+  function mostra(v) {
+    vista = v;
+    vistes.forEach((x) => { $('#v-' + x).hidden = x !== v; });
+    $('#carregant').hidden = true;
+    $('#qui').hidden = !jo.nom || v === 'inici';
+    $('#qui').textContent = jo.nom;
+    window.scrollTo(0, 0);
+  }
+
+  function pintaTast() {
+    const fets = estat.codis.filter((c) => jo.fitxes[c]).length;
+    const n = estat.codis.length;
+    const final = estat.fase === 'Final';
+    $('#tast-titol').textContent = fets === n ? 'Les tens totes' : 'Quin codi porta el teu got?';
+    $('#tast-text').textContent = fets === n ? (final ? 'Només et queden les preguntes finals.' : 'Si vols corregir una fitxa, toca’n el codi.') : `${fets} de ${n} fitxes desades.`;
+    $('#posagots').replaceChildren(...estat.codis.map((c) => {
+      const b = document.createElement('button');
+      const f = jo.fitxes[c];
+      b.type = 'button';
+      b.className = 'posagot' + (f ? ' fet' : '');
+      b.disabled = !!f && final && configurat; // un cop obertes les finals, les notes ja no es toquen
+      const num = document.createElement('b'); num.textContent = c;
+      const peu = document.createElement('small'); peu.textContent = f ? 'Nota ' + f.nota : 'Per tastar';
+      b.append(num, peu);
+      b.onclick = () => obreFitxa(c);
+      return b;
+    }));
+    $('#final-text').textContent = final ? 'Ja s’han obert les preguntes finals.' : 'Quan tothom hagi acabat, aquí s’obriran les preguntes finals.';
+    $('#obre-final').hidden = !final;
+  }
+  function vesTast() { pintaTast(); mostra('tast'); }
+
+  /* ---- Fitxa ---- */
+  function opcio(grup, valor, tipus) {
+    const l = document.createElement('label'); l.className = 'op';
+    const i = document.createElement('input'); i.type = tipus; i.name = grup; i.value = valor;
+    const s = document.createElement('span'); s.textContent = valor;
+    l.append(i, s);
+    return l;
+  }
+  for (let i = 1; i <= 9; i++) $('#nota').append(opcio('nota', i, 'radio'));
+  document.querySelectorAll('[data-grup]').forEach((d) => d.dataset.op.split('|').forEach((v) => d.append(opcio(d.dataset.grup, v, d.dataset.multi ? 'checkbox' : 'radio'))));
+
+  const ff = $('#f-fitxa');
+  function llegeixFitxa() {
+    const d = new FormData(ff);
+    const un = (k) => (d.get(k) || '').toString().trim();
+    return { nota: un('nota'), paraules: un('paraules'), amargor: un('amargor'), cos: un('cos'), estranys: d.getAll('estranys').join(', '), repetiria: un('repetiria'), comentari: un('comentari') };
+  }
+  function obreFitxa(c) {
+    codiObert = c;
+    const f = jo.esborranys[c] || jo.fitxes[c] || {};
+    ff.reset();
+    ['nota', 'amargor', 'cos', 'repetiria'].forEach((k) => ff.querySelectorAll(`[name=${k}]`).forEach((i) => { i.checked = i.value === f[k]; }));
+    ff.querySelectorAll('[name=estranys]').forEach((i) => { i.checked = (f.estranys || '').split(', ').includes(i.value); });
+    ff.paraules.value = f.paraules || '';
+    ff.comentari.value = f.comentari || '';
+    $('#fitxa-codi').textContent = c;
+    $('#error-fitxa').textContent = '';
+    mostra('fitxa');
+  }
+  ff.addEventListener('input', () => { jo.esborranys[codiObert] = llegeixFitxa(); recorda(); });
+  ff.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const f = llegeixFitxa();
+    const c = codiObert;
+    const falta = !f.nota ? 'la nota' : !f.paraules ? 'descriure-la' : !f.amargor ? 'l’amargor' : !f.cos ? 'el cos' : !f.repetiria ? 'dir si en demanaries una altra' : '';
+    if (falta) { $('#error-fitxa').textContent = 'Et falta ' + falta + '.'; return; }
+    $('#error-fitxa').textContent = '';
+    ocupat('#desa', true);
+    try {
+      await envia(Object.assign({ tipus: 'valoracio', codi: c }, f));
+      jo.fitxes[c] = f; delete jo.esborranys[c]; recorda();
+      vesTast();
+    } catch (e) { $('#error-fitxa').textContent = missatge(e); }
+    ocupat('#desa', false);
+  });
+  function ocupat(sel, si) {
+    const b = $(sel);
+    if (si) b.dataset.text = b.textContent;
+    b.disabled = si;
+    b.textContent = si ? 'Desant…' : b.dataset.text;
+    document.querySelectorAll('.enrere').forEach((x) => { x.disabled = si; });
+  }
+
+  /* ---- Preguntes finals ---- */
+  function pintaFinal() {
+    $('#preguntes').replaceChildren(...estat.preguntes.map((p) => {
+      const fs = document.createElement('fieldset');
+      const lg = document.createElement('legend'); lg.textContent = p.text;
+      const d = document.createElement('div'); d.className = 'triar';
+      const pinta = () => d.replaceChildren(...estat.codis.map((c) => {
+        const tria = jo.final[p.id] || [];
+        const pos = tria.indexOf(c);
+        const b = document.createElement('button');
+        b.type = 'button'; b.setAttribute('aria-pressed', pos >= 0);
+        if (p.ordre && pos >= 0) { const i = document.createElement('i'); i.textContent = (pos + 1) + 'a'; b.append(i); }
+        b.append(c);
+        b.onclick = () => {
+          if (pos >= 0) jo.final[p.id] = tria.filter((x) => x !== c);
+          else if (p.tria === 1) jo.final[p.id] = [c];
+          else if (tria.length < p.tria) jo.final[p.id] = tria.concat(c);
+          recorda(); pinta();
+        };
+        return b;
+      }));
+      pinta();
+      fs.append(lg, d);
+      return fs;
+    }));
+    $('#error-final').textContent = '';
+    mostra('final');
+  }
+  $('#f-final').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const incompleta = estat.preguntes.find((p) => (jo.final[p.id] || []).length !== p.tria);
+    if (incompleta) { $('#error-final').textContent = `Et falta respondre: «${incompleta.text}»`; return; }
+    $('#error-final').textContent = '';
+    ocupat('#envia', true);
+    try {
+      const d = { tipus: 'final' };
+      estat.preguntes.forEach((p) => { d[p.id] = jo.final[p.id].join(','); });
+      await envia(d);
+      jo.finalEnviat = true; recorda();
+      mostra('gracies');
+    } catch (e) { $('#error-final').textContent = missatge(e); }
+    ocupat('#envia', false);
+  });
+
+  /* ---- Navegació ---- */
+  $('#f-inici').addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const nom = $('#nom').value.trim();
+    $('#error').textContent = nom ? '' : 'Escriu el teu nom per començar.';
+    if (!nom) return;
+    jo.nom = nom; recorda(); vesTast();
+  });
+  $('#torna-1').onclick = vesTast;
+  $('#torna-2').onclick = vesTast;
+  $('#obre-final').onclick = pintaFinal;
+
+  // A la pantalla de codis, mira cada 10 s si s'han obert les preguntes finals
+  setInterval(async () => {
+    if (!configurat || vista !== 'tast' || document.hidden) return;
+    try {
+      const nou = await demanaEstat();
+      if (nou.sessio !== estat.sessio) return location.reload();
+      const canvi = JSON.stringify(nou) !== JSON.stringify(estat);
+      estat = nou;
+      if (canvi && vista === 'tast') pintaTast();
+    } catch (e) { /* ja ho tornarà a provar */ }
+  }, 10000);
+
+  (async function arrenca() {
+    $('#demo').hidden = configurat;
+    try {
+      estat = await demanaEstat();
+      recupera();
+      if (!jo.nom) mostra('inici');
+      else if (jo.finalEnviat) mostra('gracies');
+      else vesTast();
+    } catch (e) {
+      $('#carregant').hidden = true;
+      $('#error').textContent = (e instanceof TypeError ? 'No hi ha connexió.' : e.message) + ' Recarrega la pàgina.';
+    }
+  })();
+</script>
+</body>
+</html>
