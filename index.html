@@ -163,9 +163,16 @@
     if (!configurat) return;
     // URLSearchParams fa una petició simple, sense preflight CORS, que Apps Script no admet
     const cos = new URLSearchParams(Object.assign({ sessio: estat.sessio, id: jo.id, nom: jo.nom }, dades));
-    await llegeix(await fetch(SCRIPT_URL, { method: 'POST', body: cos }));
+    // Si es perd la resposta, ho reintenta: el servidor substitueix la fila, no la duplica
+    for (let intent = 1; ; intent++) {
+      try { return await llegeix(await fetch(SCRIPT_URL, { method: 'POST', body: cos })); }
+      catch (e) {
+        if (!(e instanceof TypeError) || intent === 4) throw e;
+        await new Promise((r) => setTimeout(r, intent * 1500 + Math.random() * 1000));
+      }
+    }
   }
-  const missatge = (e) => e instanceof TypeError ? 'No hi ha connexió. No has perdut res: torna-ho a provar.' : e.message;
+  const missatge = (e) => e instanceof TypeError ? 'No s’ha pogut confirmar que s’hagi desat. No has perdut res: torna-ho a provar.' : e.message;
 
   /* ---- Pantalles ---- */
   function mostra(v) {
