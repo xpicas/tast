@@ -59,7 +59,8 @@
   .bloc p { margin: 0; } .bloc p + button { margin-top: 14px; }
 
   .triar { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 8px; }
-  .triar button { min-height: 54px; border-radius: 10px; border: 1.5px solid var(--vora); background: #fff; color: var(--text); font-weight: 650; font-size: 19px; font-variant-numeric: tabular-nums; }
+  .triar button { min-height: 54px; border-radius: 10px; border: 1.5px solid var(--vora); background: #fff; color: var(--text); font-weight: 650; font-size: 19px; font-variant-numeric: tabular-nums; padding: 4px 6px; overflow-wrap: anywhere; }
+  .triar.noms { grid-template-columns: 1fr 1fr; } .triar.noms button { font-size: 17px; }
   .triar button[aria-pressed=true] { background: var(--verd); border-color: var(--verd); color: #fff; }
   .triar i { font-style: normal; font-size: 14px; color: var(--ambre); margin-right: 5px; }
 </style>
@@ -75,7 +76,7 @@
     <h2>Abans de començar</h2>
     <ul>
       <li>Puntua en silenci. Res de comentaris ni cares fins al final.</li>
-      <li>Omple la fitxa del codi que porta el teu got. No tothom té el mateix alhora.</li>
+      <li>Omple la fitxa de la cervesa que marca el teu got. No tothom té el mateix alhora.</li>
       <li>Entre cervesa i cervesa, aigua i pa.</li>
       <li>No hi ha respostes bones ni dolentes: digues què t’ha semblat de veritat.</li>
     </ul>
@@ -93,7 +94,7 @@
   </section>
 
   <section id="v-fitxa" hidden>
-    <button class="enrere" type="button" id="torna-1">← Tots els codis</button>
+    <button class="enrere" type="button" id="torna-1">← Totes les cerveses</button>
     <h2>Cervesa <span id="fitxa-codi"></span></h2>
     <p class="suau">Mira-la, olora-la i fes-ne dos glops abans de respondre.</p>
     <form id="f-fitxa" novalidate>
@@ -127,7 +128,7 @@
 </main>
 
 <script>
-  // Enganxa aquí la URL de l'Apps Script (acaba en /exec)
+  // URL de l'Apps Script. Només canvia si es fa una implementació nova
   const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxICb9BDbTzoLmsK2mb0lrLsOjwbiK_HMah5NtyrJGuCZ2PPsYwdPlLLTyDMls42McN/exec';
 
   const configurat = SCRIPT_URL.startsWith('http');
@@ -190,8 +191,8 @@
     const fets = estat.codis.filter((c) => jo.fitxes[c]).length;
     const n = estat.codis.length;
     const final = estat.fase === 'Final';
-    $('#tast-titol').textContent = fets === n ? 'Les tens totes' : 'Quin codi porta el teu got?';
-    $('#tast-text').textContent = fets === n ? (final ? 'Només et queden les preguntes finals.' : 'Si vols corregir una fitxa, toca’n el codi.') : `${fets} de ${n} fitxes desades.`;
+    $('#tast-titol').textContent = fets === n ? 'Les tens totes' : 'Quina cervesa tens al got?';
+    $('#tast-text').textContent = fets === n ? (final ? 'Només et queden les preguntes finals.' : 'Si vols corregir una fitxa, toca la cervesa.') : `${fets} de ${n} fitxes desades.`;
     $('#posagots').replaceChildren(...estat.codis.map((c) => {
       const b = document.createElement('button');
       const f = jo.fitxes[c];
@@ -199,6 +200,7 @@
       b.className = 'posagot' + (f ? ' fet' : '');
       b.disabled = !!f && final && configurat; // un cop obertes les finals, les notes ja no es toquen
       const num = document.createElement('b'); num.textContent = c;
+      if (c.length > 4) num.style.fontSize = Math.max(13, Math.min(26, 168 / c.length)) + 'px'; // noms llargs
       const peu = document.createElement('small'); peu.textContent = f ? 'Nota ' + f.nota : 'Per tastar';
       b.append(num, peu);
       b.onclick = () => obreFitxa(c);
@@ -267,7 +269,7 @@
     $('#preguntes').replaceChildren(...estat.preguntes.map((p) => {
       const fs = document.createElement('fieldset');
       const lg = document.createElement('legend'); lg.textContent = p.text;
-      const d = document.createElement('div'); d.className = 'triar';
+      const d = document.createElement('div'); d.className = 'triar' + (estat.codis.some((c) => c.length > 4) ? ' noms' : '');
       const pinta = () => d.replaceChildren(...estat.codis.map((c) => {
         const tria = jo.final[p.id] || [];
         const pos = tria.indexOf(c);
