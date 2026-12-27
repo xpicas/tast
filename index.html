@@ -141,8 +141,10 @@
   /* ---- Memòria del mòbil: si es tanca la pàgina, no es perd res ---- */
   const clau = () => 'tast-' + estat.sessio;
   const nouId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
+  const reiniciat = (e) => (e.reiniciats || []).includes(jo.id);
   function recupera() {
     try { jo = JSON.parse(localStorage.getItem(clau())); } catch (e) { /* sense memòria */ }
+    if (jo && reiniciat(estat)) jo = null; // l'han reiniciat des del Sheet: torna a començar
     jo = Object.assign({ id: nouId(), nom: '', fitxes: {}, esborranys: {}, final: {}, finalEnviat: false }, jo);
   }
   function recorda() { try { localStorage.setItem(clau(), JSON.stringify(jo)); } catch (e) { /* sense memòria */ } }
@@ -318,10 +320,10 @@
 
   // A la pantalla de codis, mira cada 10 s si s'han obert les preguntes finals
   setInterval(async () => {
-    if (!configurat || vista !== 'tast' || document.hidden) return;
+    if (!configurat || !['tast', 'gracies'].includes(vista) || document.hidden) return;
     try {
       const nou = await demanaEstat();
-      if (nou.sessio !== estat.sessio) return location.reload();
+      if (nou.sessio !== estat.sessio || reiniciat(nou)) return location.reload();
       const canvi = JSON.stringify(nou) !== JSON.stringify(estat);
       estat = nou;
       if (canvi && vista === 'tast') pintaTast();
