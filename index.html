@@ -44,6 +44,19 @@
   .principal { width: 100%; min-height: 54px; border: 0; border-radius: 12px; background: var(--ambre); color: #2c1f00; font-weight: 700; font-size: 18px; }
   .principal:disabled { opacity: .55; cursor: default; }
   .enrere { background: none; border: 0; color: var(--verd2); padding: 10px 0; margin: -10px 0 8px; font-weight: 600; }
+  .secundari { display: block; width: 100%; min-height: 54px; margin: 10px 0 0; }
+  .repas { margin-bottom: 22px; } .repas p { color: var(--suau); } .repas b { display: block; margin: 2px 0 16px; font-size: 19px; } .repas b:last-child { margin-bottom: 0; }
+  h3 { font-size: 19px; margin: 28px 0 10px; }
+  #res-meu p + p { margin-top: 12px; }
+  .llista { list-style: none; padding: 0; margin: 0 0 12px; }
+  .llista li { background: #fff; border-radius: 12px; padding: 14px; margin: 0 0 8px; }
+  .llista .cap { display: flex; gap: 12px; align-items: baseline; justify-content: space-between; font-weight: 650; line-height: 1.25; }
+  .llista .cap b { font-size: 22px; font-variant-numeric: tabular-nums; }
+  .llista small { display: block; font-size: 15px; color: var(--suau); margin-top: 3px; }
+  .llista .barra { height: 8px; border-radius: 4px; background: var(--fons); margin-top: 9px; overflow: hidden; }
+  .llista .barra i { display: block; height: 100%; border-radius: 4px; background: var(--verd2); }
+  .llista .nostra .barra i { background: var(--ambre); }
+  .llista em { font-style: normal; font-weight: 600; font-size: 14px; background: var(--ambre); color: #2c1f00; border-radius: 6px; padding: 1px 7px; margin-right: 7px; }
   .error { color: var(--error); font-weight: 600; margin: 0 0 12px; }
   .error:empty { display: none; }
 
@@ -119,13 +132,34 @@
     <form id="f-final" novalidate>
       <div id="preguntes"></div>
       <p class="error" id="error-final" role="alert"></p>
-      <button class="principal" id="envia">Envia les respostes</button>
+      <button class="principal" id="repassa">Repassa i envia</button>
     </form>
+  </section>
+
+  <section id="v-confirma" hidden>
+    <h2>Ho envies així?</h2>
+    <p class="suau">Un cop enviades, les respostes no es poden canviar.</p>
+    <div class="bloc repas" id="repas"></div>
+    <p class="error" id="error-confirma" role="alert"></p>
+    <button class="principal" id="envia" type="button">Sí, envia-ho</button>
+    <button class="secundari enrere" id="torna-3" type="button">No, vull canviar alguna cosa</button>
   </section>
 
   <section id="v-gracies" hidden>
     <h2>Ja està!</h2>
     <p>Les teves respostes s’han desat. Espera que tothom acabi i destaparem les ampolles.</p>
+    <p class="suau">Després, els resultats sortiran aquí mateix. No tanquis la pàgina.</p>
+  </section>
+
+  <section id="v-resultats" hidden>
+    <h2>Els resultats</h2>
+    <p class="suau" id="res-persones"></p>
+    <div class="bloc" id="res-meu"></div>
+    <h3>Classificació</h3>
+    <ol class="llista" id="res-llista"></ol>
+    <p class="suau">Les diferències petites poden ser casualitat: amb menys d’un punt, dona-ho per empat.</p>
+    <h3 id="res-titol-premis">Els premis</h3>
+    <div class="bloc repas" id="res-premis"></div>
   </section>
 </main>
 
@@ -135,7 +169,7 @@
 
   const configurat = SCRIPT_URL.startsWith('http');
   const $ = (s) => document.querySelector(s);
-  const vistes = ['inici', 'tast', 'fitxa', 'final', 'gracies'];
+  const vistes = ['inici', 'tast', 'fitxa', 'final', 'confirma', 'gracies', 'resultats'];
   let estat = null;   // el que diu el servidor: sessio, fase, codis, preguntes
   let jo = null;      // el que recorda aquest mòbil
   let vista = '';
@@ -299,11 +333,25 @@
     $('#error-final').textContent = '';
     mostra('final');
   }
-  $('#f-final').addEventListener('submit', async (ev) => {
+  $('#f-final').addEventListener('submit', (ev) => {
     ev.preventDefault();
     const incompleta = estat.preguntes.find((p) => { const n = (jo.final[p.id] || []).length; return p.tria ? n !== p.tria : !n; });
     if (incompleta) { $('#error-final').textContent = `Et falta respondre: «${incompleta.text}»`; return; }
-    $('#error-final').textContent = '';
+    $('#repas').replaceChildren(...estat.preguntes.flatMap((p) => {
+      const q = document.createElement('p'); q.textContent = p.text;
+      const a = document.createElement('b'); a.textContent = jo.final[p.id].join(', ');
+      return [q, a];
+    }));
+    $('#error-confirma').textContent = '';
+    mostra('confirma');
+    // Un doble toc no ha d'enviar ni tornar enrere sense haver llegit
+    const botons = [$('#envia'), $('#torna-3')];
+    botons.forEach((b) => { b.disabled = true; });
+    setTimeout(() => botons.forEach((b) => { b.disabled = false; }), 1000);
+  });
+  $('#torna-3').onclick = pintaFinal;
+  $('#envia').onclick = async () => {
+    $('#error-confirma').textContent = '';
     ocupat('#envia', true);
     try {
       const d = { tipus: 'final' };
@@ -311,9 +359,39 @@
       await envia(d);
       jo.finalEnviat = true; recorda();
       mostra('gracies');
-    } catch (e) { $('#error-final').textContent = missatge(e); }
+    } catch (e) { $('#error-confirma').textContent = missatge(e); }
     ocupat('#envia', false);
-  });
+  };
+
+  /* ---- Resultats ---- */
+  function el(tag, text, classe) { const e = document.createElement(tag); if (text) e.textContent = text; if (classe) e.className = classe; return e; }
+  function pintaResultats() {
+    const r = estat.resultats;
+    $('#res-persones').textContent = `Han participat ${r.persones} tastadors.`;
+    const meu = [];
+    const codis = Object.keys(jo.fitxes);
+    if (codis.length) {
+      const max = Math.max(...codis.map((c) => Number(jo.fitxes[c].nota)));
+      const millors = r.cerveses.filter((x) => jo.fitxes[x.codi] && Number(jo.fitxes[x.codi].nota) === max).map((x) => `${x.codi}, que era ${x.nom}`);
+      if (millors.length) meu.push(`La que t’ha agradat més, amb un ${max}: ${millors.join('; i ')}.`);
+    }
+    const sospita = jo.finalEnviat && jo.final.nostra && r.sospita[jo.final.nostra[0]];
+    if (sospita) meu.push(sospita);
+    $('#res-meu').hidden = !meu.length;
+    $('#res-meu').replaceChildren(...meu.map((t) => el('p', t)));
+    $('#res-llista').replaceChildren(...r.cerveses.map((x) => {
+      const li = el('li', '', x.etiqueta ? 'nostra' : '');
+      const cap = el('div', '', 'cap'); cap.append(el('span', `${x.lloc}. ${x.nom}`), el('b', x.nota));
+      const peu = el('small'); if (x.etiqueta) peu.append(el('em', x.etiqueta)); peu.append(x.codi + (jo.fitxes[x.codi] ? ` · tu, un ${jo.fitxes[x.codi].nota}` : ''));
+      const barra = el('div', '', 'barra'); const i = el('i'); i.style.width = (parseFloat(x.nota.replace(',', '.')) / 9 * 100) + '%'; barra.append(i);
+      li.append(cap, peu, barra);
+      if (x.paraules) li.append(el('small', x.paraules));
+      return li;
+    }));
+    $('#res-titol-premis').hidden = $('#res-premis').hidden = !r.premis.length;
+    $('#res-premis').replaceChildren(...r.premis.flatMap((p) => [el('p', p.titol), el('b', `${p.guanya} (${p.vots} ${p.vots === 1 ? 'vot' : 'vots'})`)]));
+    mostra('resultats');
+  }
 
   /* ---- Navegació ---- */
   $('#f-inici').addEventListener('submit', (ev) => {
@@ -329,13 +407,16 @@
 
   // A la pantalla de codis, mira cada 10 s si s'han obert les preguntes finals
   setInterval(async () => {
-    if (!configurat || !['tast', 'gracies'].includes(vista) || document.hidden) return;
+    if (!configurat || !['tast', 'gracies', 'resultats'].includes(vista) || document.hidden) return;
     try {
       const nou = await demanaEstat();
       if (nou.sessio !== estat.sessio || reiniciat(nou)) return location.reload();
       const canvi = JSON.stringify(nou) !== JSON.stringify(estat);
       estat = nou;
-      if (canvi && vista === 'tast') pintaTast();
+      if (!canvi) return;
+      if (estat.fase === 'Resultats') { if (vista !== 'resultats') pintaResultats(); }
+      else if (vista === 'resultats') jo.finalEnviat ? mostra('gracies') : vesTast();
+      else if (vista === 'tast') pintaTast();
     } catch (e) { /* ja ho tornarà a provar */ }
   }, 10000);
 
@@ -345,6 +426,7 @@
       estat = await demanaEstat();
       recupera();
       if (!jo.nom) mostra('inici');
+      else if (estat.fase === 'Resultats') pintaResultats();
       else if (jo.finalEnviat) mostra('gracies');
       else vesTast();
     } catch (e) {
