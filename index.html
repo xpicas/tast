@@ -58,11 +58,11 @@
   .bloc { background: #fff; border-radius: 14px; padding: 18px 16px; }
   .bloc p { margin: 0; } .bloc p + button { margin-top: 14px; }
 
-  .triar { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 8px; }
-  .triar button { min-height: 54px; border-radius: 10px; border: 1.5px solid var(--vora); background: #fff; color: var(--text); font-weight: 650; font-size: 19px; font-variant-numeric: tabular-nums; padding: 4px 6px; overflow-wrap: anywhere; }
-  .triar.noms { grid-template-columns: 1fr 1fr; } .triar.noms button { font-size: 17px; }
+  .triar { display: grid; gap: 8px; }
+  .triar button { min-height: 54px; border-radius: 10px; border: 1.5px solid var(--vora); background: #fff; color: var(--text); font-weight: 650; font-size: 18px; text-align: left; line-height: 1.25; padding: 8px 14px; overflow-wrap: anywhere; }
   .triar button[aria-pressed=true] { background: var(--verd); border-color: var(--verd); color: #fff; }
-  .triar i { font-style: normal; font-size: 14px; color: var(--ambre); margin-right: 5px; }
+  .triar small { display: block; font-size: 15px; font-weight: 400; color: var(--suau); margin-top: 2px; }
+  .triar button[aria-pressed=true] small { color: #d5e5de; }
 </style>
 </head>
 <body>
@@ -105,6 +105,8 @@
       <fieldset><legend>Hi notes algun gust estrany? <span class="opc">(si n’hi ha)</span></legend><div class="opcions" data-grup="estranys" data-multi="1" data-op="Verdura cuita|Mantega|Poma verda|Cartró|Agre|Aspre|Metàl·lic|Cremat"></div></fieldset>
       <fieldset><legend>En demanaries una altra?</legend><div class="opcions dues" data-grup="repetiria" data-op="Sí|No"></div></fieldset>
       <div class="camp"><label for="comentari">Comentari <span class="opc">(si vols)</span></label><textarea id="comentari" name="comentari" maxlength="500"></textarea></div>
+      <fieldset><legend>Diries que porta alguna cosa més que ordi, llúpol, llevat i aigua? <span class="opc">(si vols)</span></legend><div class="opcions iguals" data-grup="mes" data-op="No|Potser|Sí"></div></fieldset>
+      <div class="camp" id="camp-que" hidden><label for="que">Què? <span class="opc">(si ho saps)</span></label><input type="text" id="que" name="que" maxlength="120"></div>
       <p class="error" id="error-fitxa" role="alert"></p>
       <button class="principal" id="desa">Desa la fitxa</button>
     </form>
@@ -113,7 +115,7 @@
   <section id="v-final" hidden>
     <button class="enrere" type="button" id="torna-2">← Enrere</button>
     <h2>Preguntes finals</h2>
-    <p class="suau">Contesta sense mirar les respostes dels altres.</p>
+    <p class="suau">Contesta sense mirar les respostes dels altres. Sota de cada cervesa tens les paraules que n’has escrit.</p>
     <form id="f-final" novalidate>
       <div id="preguntes"></div>
       <p class="error" id="error-final" role="alert"></p>
@@ -159,7 +161,7 @@
     return r;
   }
   async function demanaEstat() {
-    if (!configurat) return { sessio: 'demo', fase: 'Final', codis: ['417', '852', '296', '638', '175'], preguntes: [{ id: 'preferida', text: 'De totes, quina t’ha agradat més?', tria: 1 }] };
+    if (!configurat) return { sessio: 'demo', fase: 'Final', codis: ['417', '852', '296', '638', '175'], preguntes: [{ id: 'prova', text: 'Pregunta de prova', tria: 1 }] };
     return llegeix(await fetch(SCRIPT_URL + '?t=' + Date.now()));
   }
   async function envia(dades) {
@@ -226,21 +228,24 @@
   function llegeixFitxa() {
     const d = new FormData(ff);
     const un = (k) => (d.get(k) || '').toString().trim();
-    return { nota: un('nota'), paraules: un('paraules'), amargor: un('amargor'), cos: un('cos'), estranys: d.getAll('estranys').join(', '), repetiria: un('repetiria'), comentari: un('comentari') };
+    return { nota: un('nota'), paraules: un('paraules'), amargor: un('amargor'), cos: un('cos'), estranys: d.getAll('estranys').join(', '), repetiria: un('repetiria'), comentari: un('comentari'), mes: un('mes'), que: ['Potser', 'Sí'].includes(un('mes')) ? un('que') : '' };
   }
+  function mostraQue() { $('#camp-que').hidden = !['Potser', 'Sí'].includes(new FormData(ff).get('mes')); }
   function obreFitxa(c) {
     codiObert = c;
     const f = jo.esborranys[c] || jo.fitxes[c] || {};
     ff.reset();
-    ['nota', 'amargor', 'cos', 'repetiria'].forEach((k) => ff.querySelectorAll(`[name=${k}]`).forEach((i) => { i.checked = i.value === f[k]; }));
+    ['nota', 'amargor', 'cos', 'repetiria', 'mes'].forEach((k) => ff.querySelectorAll(`[name=${k}]`).forEach((i) => { i.checked = i.value === f[k]; }));
     ff.querySelectorAll('[name=estranys]').forEach((i) => { i.checked = (f.estranys || '').split(', ').includes(i.value); });
     ff.paraules.value = f.paraules || '';
     ff.comentari.value = f.comentari || '';
+    ff.que.value = f.que || '';
+    mostraQue();
     $('#fitxa-codi').textContent = c;
     $('#error-fitxa').textContent = '';
     mostra('fitxa');
   }
-  ff.addEventListener('input', () => { jo.esborranys[codiObert] = llegeixFitxa(); recorda(); });
+  ff.addEventListener('input', () => { mostraQue(); jo.esborranys[codiObert] = llegeixFitxa(); recorda(); });
   ff.addEventListener('submit', async (ev) => {
     ev.preventDefault();
     const f = llegeixFitxa();
@@ -268,19 +273,21 @@
   function pintaFinal() {
     $('#preguntes').replaceChildren(...estat.preguntes.map((p) => {
       const fs = document.createElement('fieldset');
-      const lg = document.createElement('legend'); lg.textContent = p.text;
-      const d = document.createElement('div'); d.className = 'triar' + (estat.codis.some((c) => c.length > 4) ? ' noms' : '');
+      const lg = document.createElement('legend'); lg.textContent = p.text + ' ';
+      const nt = document.createElement('span'); nt.className = 'opc'; nt.textContent = p.tria === 1 ? '(tria’n una)' : '(tria totes les que vulguis)'; lg.append(nt);
+      const d = document.createElement('div'); d.className = 'triar';
       const pinta = () => d.replaceChildren(...estat.codis.map((c) => {
         const tria = jo.final[p.id] || [];
         const pos = tria.indexOf(c);
         const b = document.createElement('button');
         b.type = 'button'; b.setAttribute('aria-pressed', pos >= 0);
-        if (p.ordre && pos >= 0) { const i = document.createElement('i'); i.textContent = (pos + 1) + 'a'; b.append(i); }
         b.append(c);
+        const meves = (jo.fitxes[c] || {}).paraules;
+        if (meves) { const s = document.createElement('small'); s.textContent = meves; b.append(s); }
         b.onclick = () => {
           if (pos >= 0) jo.final[p.id] = tria.filter((x) => x !== c);
           else if (p.tria === 1) jo.final[p.id] = [c];
-          else if (tria.length < p.tria) jo.final[p.id] = tria.concat(c);
+          else if (!p.tria || tria.length < p.tria) jo.final[p.id] = tria.concat(c);
           recorda(); pinta();
         };
         return b;
@@ -294,7 +301,7 @@
   }
   $('#f-final').addEventListener('submit', async (ev) => {
     ev.preventDefault();
-    const incompleta = estat.preguntes.find((p) => (jo.final[p.id] || []).length !== p.tria);
+    const incompleta = estat.preguntes.find((p) => { const n = (jo.final[p.id] || []).length; return p.tria ? n !== p.tria : !n; });
     if (incompleta) { $('#error-final').textContent = `Et falta respondre: «${incompleta.text}»`; return; }
     $('#error-final').textContent = '';
     ocupat('#envia', true);
